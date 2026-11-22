@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { buildNextHole, HOLE_CONSTRUCTION_COST } from './domain/park'
+import {
+  buildNextHole,
+  HOLE_CONSTRUCTION_COST,
+  DEFAULT_GREENFEE,
+  calculateHourlyGreenfeeIncome,
+  calculateHourlyVisitors,
+} from './domain/park'
 import type {
   Course,
   Facility,
@@ -16,6 +22,7 @@ const holes: Hole[] = []
 const course: Course = {
   holes: holes,
   capacity: 9,
+  greenfee: DEFAULT_GREENFEE,
 }
 
 const facilities: Facility[] = [
@@ -41,10 +48,19 @@ const initialPark: Park = {
 function App() {
   const [park, setPark] = useState<Park>(initialPark)
   const [selectedItem, setSelectedItem] = useState<ParkItem | null>(null)
+  const hourlyVisitors = calculateHourlyVisitors(park.course)
+  const hourlyGreenfeeIncome = calculateHourlyGreenfeeIncome(park.course)
+
   return (
     <main>
       <h1>Park to Podium</h1>
-      <p className="birdie-bucks">Birdie Bucks: {park.birdieBucks}</p>
+      <section className="park-stats" aria-label="Park statistics">
+        <p className="park-stat">Birdie Bucks: {park.birdieBucks}</p>
+        <p className="park-stat">Expected visitors: {hourlyVisitors}/h</p>
+        <p className="park-stat">
+          Expected greenfee income: +{hourlyGreenfeeIncome} BB/h
+        </p>
+      </section>
       <section className="park">
         <h2>Disc Golf Park</h2>
         <div className="holes">

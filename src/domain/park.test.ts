@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { buildNextHole, HOLE_CONSTRUCTION_COST, type Park } from './park'
+import {
+    buildNextHole,
+    HOLE_CONSTRUCTION_COST,
+    DEFAULT_GREENFEE,
+    calculateHourlyVisitors,
+    calculateHourlyGreenfeeIncome,
+    MINIMUM_HOLES_FOR_VISITORS,
+    type Park,
+    type Hole,
+    type Course,
+} from './park'
+
+function createHoles(count: number): Hole[] {
+    return Array.from(
+        { length: count },
+        (_, index) => {
+            const holeNumber = index + 1
+
+            return {
+                id: `hole-${holeNumber}`,
+                name: `Hole ${holeNumber}`,
+                kind: 'hole',
+            }
+        },
+    )
+}
 
 describe('buildNextHole', () => {
     it('builds Hole 1 on an empty course', () => {
@@ -7,6 +32,7 @@ describe('buildNextHole', () => {
             course: {
                 holes: [],
                 capacity: 9,
+                greenfee: DEFAULT_GREENFEE,
             },
             facilities: [],
             birdieBucks: HOLE_CONSTRUCTION_COST,
@@ -33,6 +59,7 @@ describe('buildNextHole', () => {
                     },
                 ],
                 capacity: 9,
+                greenfee: DEFAULT_GREENFEE,
             },
             facilities: [],
             birdieBucks: HOLE_CONSTRUCTION_COST,
@@ -51,6 +78,7 @@ describe('buildNextHole', () => {
             course: {
                 holes: [],
                 capacity: 9,
+                greenfee: DEFAULT_GREENFEE,
             },
             facilities: [],
             birdieBucks: HOLE_CONSTRUCTION_COST * 10,
@@ -80,6 +108,7 @@ describe('buildNextHole', () => {
             course: {
                 holes: [],
                 capacity: 9,
+                greenfee: DEFAULT_GREENFEE,
             },
             facilities: [],
             birdieBucks: HOLE_CONSTRUCTION_COST,
@@ -99,6 +128,7 @@ describe('buildNextHole', () => {
             course: {
                 holes: [],
                 capacity: 9,
+                greenfee: DEFAULT_GREENFEE,
             },
             facilities: [],
             birdieBucks: HOLE_CONSTRUCTION_COST,
@@ -114,6 +144,7 @@ describe('buildNextHole', () => {
             course: {
                 holes: [],
                 capacity: 9,
+                greenfee: DEFAULT_GREENFEE,
             },
             facilities: [],
             birdieBucks: HOLE_CONSTRUCTION_COST - 1,
@@ -123,5 +154,53 @@ describe('buildNextHole', () => {
         expect(result).toBe(park)
         expect(result.course.holes).toHaveLength(0)
         expect(result.birdieBucks).toBe(HOLE_CONSTRUCTION_COST - 1)
+    })
+})
+
+describe('calculateHourlyVisitors', () => {
+    it('returns zero visitors for an incomplete course', () => {
+        const course: Course = {
+            holes: createHoles(MINIMUM_HOLES_FOR_VISITORS - 1),
+            capacity: 9,
+            greenfee: DEFAULT_GREENFEE,
+        }
+
+        const result = calculateHourlyVisitors(course)
+        expect(result).toBe(0)
+    })
+
+    it('returns 18 visitors per hour for a complete 9 hole course', () => {
+        const course: Course = {
+            holes: createHoles(MINIMUM_HOLES_FOR_VISITORS),
+            capacity: 9,
+            greenfee: DEFAULT_GREENFEE,
+        }
+
+        const result = calculateHourlyVisitors(course)
+        expect(result).toBe(18)
+    })
+})
+
+describe('calculateHourlyGreenfeeIncome', () => {
+    it('returns 900 BB per hour for a complete 9 hole course', () => {
+        const course: Course = {
+            holes: createHoles(MINIMUM_HOLES_FOR_VISITORS),
+            capacity: 9,
+            greenfee: DEFAULT_GREENFEE,
+        }
+
+        const result = calculateHourlyGreenfeeIncome(course)
+        expect(result).toBe(900)
+    })
+
+    it('returns 0 BB per hour for an incomplete course', () => {
+        const course: Course = {
+            holes: createHoles(MINIMUM_HOLES_FOR_VISITORS - 1),
+            capacity: 9,
+            greenfee: DEFAULT_GREENFEE,
+        }
+
+        const result = calculateHourlyGreenfeeIncome(course)
+        expect(result).toBe(0)
     })
 })
