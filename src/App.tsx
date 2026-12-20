@@ -15,6 +15,8 @@ import type {
 } from './domain/park'
 import './App.css'
 
+import { loadPark, savePark } from './storage/parkStorage'
+
 const STARTING_BIRDIE_BUCKS = 9000
 
 const holes: Hole[] = []
@@ -46,14 +48,34 @@ const initialPark: Park = {
 }
 
 function App() {
-  const [park, setPark] = useState<Park>(initialPark)
+  const [loadResult] = useState(loadPark)
+  const [park, setPark] = useState<Park>(
+    loadResult.status === 'loaded' ? loadResult.park : initialPark,
+  )
+  const [saveFailed, setSaveFailed] = useState(false)
+  const canSave = loadResult.status === 'loaded' || loadResult.status === 'missing'
   const [selectedItem, setSelectedItem] = useState<ParkItem | null>(null)
   const hourlyVisitors = calculateHourlyVisitors(park.course)
   const hourlyGreenfeeIncome = calculateHourlyGreenfeeIncome(park.course)
 
+  function handleBuildHole() {
+    const nextPark = buildNextHole(park)
+    setPark(nextPark)
+    if (canSave) {
+      const saveResult = savePark(nextPark)
+      setSaveFailed(saveResult.status === 'storage-error')
+    }
+  }
+
   return (
     <main>
       <h1>Park to Podium</h1>
+      {!canSave && (
+        <p>Saved data could not be loaded. Changes will not be saved.</p>
+      )}
+      {saveFailed && (
+        <p role="alert">Your latest changes could not be saved.</p>
+      )}
       <section className="park-stats" aria-label="Park statistics">
         <p className="park-stat">Birdie Bucks: {park.birdieBucks}</p>
         <p className="park-stat">Expected visitors: {hourlyVisitors}/h</p>
@@ -76,9 +98,7 @@ function App() {
               <button
                 type="button"
                 disabled={park.birdieBucks < HOLE_CONSTRUCTION_COST}
-                onClick={() =>
-                  setPark((currentPark) => buildNextHole(currentPark))
-                }
+                onClick={handleBuildHole}
               >
                 {park.course.holes.length === 0
                   ? 'Build first hole'
